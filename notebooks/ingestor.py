@@ -1,3 +1,5 @@
+import math
+
 class Ingestor:
     def __init__(self, config: dict) -> None:
         """Initialize a class object"""
@@ -15,14 +17,13 @@ class Ingestor:
         return value.strip().upper()
     
     def to_number(self, text: str) -> float | None:
-        """Converts a valid text/string number to a float. If not valid, then None"""
-        text = text.strip()
-        if text.replace(".", "", 1).isdigit():
-            return float(text)
-        elif text.startswith("-") and text.replace("-", "", 1).replace(".", "", 1).isdigit():
-            return float(text)
-        else:
+        """Return text as a finite float, or None if it is missing or not a number"""
+        try:
+            value = float(text.strip())
+        except (AttributeError, ValueError):
             return None
+        else:
+            return value if math.isfinite(value) else None
             
     def clean_record(self, rec: dict) -> dict:
         """Return a cleaned copy of one raw record"""
