@@ -1,0 +1,10 @@
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Local secrets and environment
+.env
+
+# Editor and OS files
+.vscode/
+.DS_Store
