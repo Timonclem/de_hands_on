@@ -1,0 +1,14 @@
+sources:
+  - name: well_production
+    format: csv
+    folder: production
+    table: well_production
+    options: {header: "true"}
+  - name: water_injection
+    format: json
+    folder: injection
+    table: water_injection
+  - name: eia_wti
+    format: json
+    folder: eia_wti
+    table: eia_wti
