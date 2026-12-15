@@ -15,9 +15,9 @@ WTI_QUERY = {
 
 logger = logging.getLogger(__name__)
 
-def get_api_key() -> str:
-    """Read the EIA API key from the Databricks secret scope (only callable inside a notebook/compute context)."""
-    return dbutils.secrets.get("de-hands-on", "eia-api-kay")
+# def get_api_key() -> str:
+#     """Read the EIA API key from the Databricks secret scope (only callable inside a notebook/compute context)."""
+#     return dbutils.secrets.get("de-hands-on", "eia-api-kay")
 
 def fetch_wti(api_key: str, start: str) -> list[dict]:
     """Return daily WTI spot-price records from EIA from start date onward."""
@@ -32,7 +32,7 @@ def fetch_wti(api_key: str, start: str) -> list[dict]:
         logger.warning("EIA returned %d of %d records; pagination needed", len(data), total)
     return data
 
-def next_start_date(last_period: str | None, default="2026-01-01") -> str:
+def next_start_date(last_period: str | None, default: str ="2026-01-01") -> str:
     """Return the first date to fetch: default if nothing is loaded yet, else the day after last_period."""
     if last_period is None:
         return default
