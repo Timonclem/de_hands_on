@@ -2,9 +2,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.eia_client import fetch_wti
-
-from src.eia_client import next_start_date
+from src.eia_client import fetch_wti, next_start_date
 
 def test_returns_default_when_nothing_loaded():
     assert next_start_date(None) == "2026-01-01"

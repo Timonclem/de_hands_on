@@ -53,7 +53,7 @@ def fetch_wti(api_key: str, start: str) -> list[dict]:
         logger.warning("EIA returned %d of %d records; pagination needed", len(data), total)
     return data
 
-def next_start_date(last_period: str | None, default: str ="2026-01-01") -> str:
+def next_start_date(last_period: str | None, default: str = "2026-01-01") -> str:
     """Return the first date to fetch: default if nothing is loaded yet, else the day after last_period."""
     if last_period is None:
         return default

@@ -2,9 +2,7 @@ import csv
 import os
 import logging
 import json
-import shutil
 from datetime import datetime, timezone
-from pyspark.sql import functions as F
 
 logger = logging.getLogger(__name__)
 
