@@ -1,5 +1,6 @@
 import requests
 import logging
+import time
 from datetime import date, timedelta
 
 EIA_URL = "https://api.eia.gov/v2/petroleum/pri/spt/data/"
@@ -13,17 +14,37 @@ WTI_QUERY = {
     "length": 5000
 }
 
+RETRYABLE_STATUS = {500, 502, 503, 504}
+
 logger = logging.getLogger(__name__)
 
-# def get_api_key() -> str:
-#     """Read the EIA API key from the Databricks secret scope (only callable inside a notebook/compute context)."""
-#     return dbutils.secrets.get("de-hands-on", "eia-api-kay")
+def _get_with_retry(url: str, params: dict, max_attempts: int = 3, base_delay: float = 2.0) -> requests.Response:
+    """GET url, retrying timeouts, connection errors and 5xx with exponential backoff; raise a secret-safe error otherwise."""
+    if max_attempts < 1:
+        raise ValueError("max_attempts must be at least 1")
+    for attempt in range(1, max_attempts + 1):
+        try:
+            response = requests.get(url, params=params, timeout=30)
+        except (requests.Timeout, requests.ConnectionError) as err:
+            reason = type(err).__name__
+        else:
+            if response.ok:
+                return response
+            if response.status_code not in RETRYABLE_STATUS:
+                raise RuntimeError(f"EIA request failed with HTTP {response.status_code}") from None
+            reason = f"HTTP {response.status_code}"
+
+        if attempt == max_attempts:
+            raise RuntimeError(f"EIA request failed after {max_attempts} attempts ({reason})") from None
+        delay = base_delay * 2 ** (attempt - 1)
+        logger.warning("EIA attempt %d/%d failed (%s); retrying in %.0fs", attempt, max_attempts, reason, delay)
+        time.sleep(delay)
+    raise AssertionError("unreachable")
 
 def fetch_wti(api_key: str, start: str) -> list[dict]:
     """Return daily WTI spot-price records from EIA from start date onward."""
     params = WTI_QUERY | {"api_key": api_key, "start": start}
-    response = requests.get(url=EIA_URL, params=params, timeout=30)
-    response.raise_for_status()
+    response = _get_with_retry(url=EIA_URL, params=params)
     payload = response.json()
     data = payload["response"]["data"]
     total = int(payload["response"]["total"])
