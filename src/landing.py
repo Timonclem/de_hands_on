@@ -6,22 +6,28 @@ from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
 
+def write_csv(records: list[dict], path: str, overwrite: bool = False) -> str:
+    """Write records to one CSV at path; skip (with a warning) if the file exists unless overwrite=True."""
+    if os.path.exists(path) and not overwrite:
+        logger.warning("%s already exists; not overwriting", path)
+        return path
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=records[0].keys())
+        writer.writeheader()
+        writer.writerows(records)
+    logger.info("Wrote %s (%d rows)", path, len(records))
+    return path
+
 def write_daily_csvs(by_date: dict[str, list[dict]], folder: str) -> list[str]:
     """Write one CSV per date into folder and return the paths written."""
-    os.makedirs(folder, exist_ok=True)
-    paths = []
-    for date, records in by_date.items():
-        path = f"{folder}/{date}.csv"
-        with open(path, "w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=records[0].keys())
-            writer.writeheader()
-            writer.writerows(records)
-        logger.info("Wrote %s (%d rows)", path, len(records))
-        paths.append(path)
-    return paths
+    return [write_csv(records, f"{folder}/{date}.csv") for date, records in by_date.items()]
 
-def write_json_lines(records: list[dict], path: str) -> str:
-    """Write records to path as JSON Lines (one object per line) and return the path."""
+def write_json_lines(records: list[dict], path: str, overwrite: bool = False) -> str:
+    """Write records to path as JSON Lines; skip (with a warning) if the file exists unless overwrite=True."""
+    if os.path.exists(path) and not overwrite:
+        logger.warning("%s already exists; not overwriting", path)
+        return path
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         for rec in records:
