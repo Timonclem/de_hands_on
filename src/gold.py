@@ -11,7 +11,7 @@ def daily_production(prod: DataFrame) -> DataFrame:
     )
 
 def well_summary(prod: DataFrame) -> DataFrame:
-    """Per-well totals, producing days, first/last date and average oil per day."""
+    """Per-well totals, producing days, first/last date and average oil/gas per day."""
     return (prod.groupBy("well_id")
                 .agg(
                     F.sum("oil_bbl").alias("total_oil_bbl"),
