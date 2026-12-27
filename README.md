@@ -91,24 +91,96 @@ course/       early Python exercise
 
 ## How to run it
 
-You need a Databricks workspace (built on [Free Edition](https://www.databricks.com/learn/free-edition)) and a [free EIA API key](https://www.eia.gov/opendata/register.php), which arrives by email.
+**Before you start,** you need:
+- A Databricks workspace (built on [Free Edition](https://www.databricks.com/learn/free-edition))
+- A [free EIA API key](https://www.eia.gov/opendata/register.php), which arrives by email
+- The Databricks CLI, signed in to your workspace
 
-1. Create a catalog named `de_dev`, and clone this repo as a Databricks Git folder.
-2. Run `00_setup` to create the schemas and landing volume.
-3. Store your API key using the Databricks CLI:
-   ```bash
-   databricks secrets create-scope de-hands-on
-   databricks secrets put-secret de-hands-on eia-api-key
-   ```
-4. Run `week03_bronze` to load the sample well data.
-5. Run `scenarios/backfill_wti` with `start_date` set to `2026-10-26` to load prices.
-6. Run `week06_silver`.
-7. Create an ETL pipeline from `pipelines/gold_pipeline.py`, with the repo as its root folder, `de_dev.gold` as its default location, and `catalog` = `de_dev` in its configuration. Then run it.
-8. Create a job with four tasks: `run_tests`, `week04_api`, `week06_silver`, then the Gold pipeline.
+**Choosing a catalog name.** The steps use `de_dev`, but any name works. If you
+choose another, use it wherever you see `de_dev` below, and enter it as the
+`catalog` parameter in each notebook. Look for parameters in the **Parameters**
+panel (the `{ }` icon in the left sidebar) or, in the older layout, at the top of
+the notebook. If you don't see them, run the cell that creates them first.
 
-To see a correction flow through, run `scenarios/land_correction`, then the job.
+### Part 1: Set up
 
-The job and pipeline are set up by hand for now. Declarative Automation Bundles will automate this next.
+**1. Create a catalog.** In Catalog Explorer, create a catalog named `de_dev`.
+
+**2. Get the code.** Clone this repo into your workspace as a Git folder.
+
+**3. Create the schemas.** Run `notebooks/00_setup`.
+
+*Check:* your catalog now has `bronze`, `silver` and `gold` schemas, and `bronze`
+has a volume named `landing`.
+
+**4. Store your API key.** From a terminal:
+```bash
+databricks secrets create-scope de-hands-on
+databricks secrets put-secret de-hands-on eia-api-key
+```
+*Check:* `databricks secrets list-secrets de-hands-on` shows `eia-api-key`.
+
+### Part 2: Load and clean the data
+
+**5. Load the sample well data.** Run `notebooks/week03_bronze`.
+
+*Check:* the log shows 10 rows for `well_production` and 3 for `water_injection`.
+`eia_wti` is skipped, because prices come next.
+
+**6. Load the oil prices.** Open `notebooks/scenarios/backfill_wti`, set the
+`start_date` parameter to `2026-10-26`, and run it.
+
+*Check:* the run summary lists `eia_wti` as succeeded.
+
+**7. Build Silver.** Run `notebooks/week06_silver`.
+
+*Check:* the log shows `Production: 6 valid, 4 rejects`.
+
+### Part 3: Build Gold
+
+**8. Create the pipeline.** Go to **Jobs & Pipelines → Create → ETL pipeline** and set:
+
+| Setting | Value |
+|---|---|
+| Root folder | The repo folder |
+| Source code | `pipelines/gold_pipeline.py` |
+| Default catalog | `de_dev` |
+| Default schema | `gold` |
+| Configuration | `catalog` = `de_dev` |
+
+The default catalog and the `catalog` configuration must match.
+
+**9. Run it.** Click **Dry run** to check the setup, then **Run pipeline**.
+
+*Check:* open the latest run from **Jobs & Pipelines**. The graph shows three green
+tables: `daily_production` with 4 records, `daily_well_revenue` with 6 and
+`well_summary` with 2.
+
+### Part 4: Automate it
+
+**10. Create the job.** Go to **Jobs & Pipelines → Create → Job**. Add a job
+parameter `catalog` = `de_dev`, then these tasks, each depending on the one before:
+
+| Task | Runs |
+|---|---|
+| `run_tests` | Notebook `notebooks/run_tests` |
+| `ingest` | Notebook `notebooks/week04_api` |
+| `silver` | Notebook `notebooks/week06_silver` |
+| `gold` | The pipeline from step 8 |
+
+**11. Run it.** Click **Run now** and open the run.
+
+*Check:* all four tasks turn green. Add a schedule if you want it to run daily.
+
+### Part 5: See a correction flow through
+
+**12. Land a corrected file.** Run `notebooks/scenarios/land_correction`, then run the job again.
+
+*Check:* `daily_well_revenue` goes from 6 records to 7, because a reading rejected
+as negative now has a valid value.
+
+The job and pipeline are set up by hand for now. Declarative Automation Bundles
+will automate this next.
 
 ## Known limits and what's next
 
